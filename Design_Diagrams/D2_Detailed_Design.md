@@ -85,10 +85,11 @@ flowchart TD
   F -- "held by another request: CLAIMED_ELSEWHERE, skip" --> D
   F -- "rejected or outcome unknown: stop, LOG_WRITE_FAILED or OUTCOME_UNKNOWN" --> X2["503 if nothing deleted, else 200 partial"]
   F -- ok --> G["Delete recipe, conditional on the scored steps and ingredients"]
-  G -- "recipe changed: release claim, skip" --> D
-  G -- "definitive failure: release claim, DELETE_FAILED" --> D
-  G -- "outcome unknown: keep claim and log row, OUTCOME_UNKNOWN" --> D
-  G -- ok --> H["Mark DELETED"]
+  G -- "recipe changed, no earlier uncertain attempt: release claim, skip" --> D
+  G -- "recipe absent, no earlier uncertain attempt: release claim, RECIPE_ABSENT" --> D
+  G -- "definitive failure, no earlier uncertain attempt: release claim, DELETE_FAILED" --> D
+  G -- "outcome unknown, or changed or failed after an uncertain attempt: keep claim and log row, OUTCOME_UNKNOWN" --> D
+  G -- "ok, or absent after an uncertain attempt" --> H["Mark DELETED"]
   H --> D
   D -- "no IDs left" --> I["200 deleted_ids and not_deleted"]
 ```
@@ -306,7 +307,7 @@ Priority: Must, Should, Could, as in [Requirements v1.4](../Requirements_Documen
 | NFR-02: Author notified within 10 minutes of the triggering event when the knowledge base fails (AC-01.2). | Should   | G2; EC-29                                                                            | The fallback runs inside the pass; the time is logged. Gap: GitHub notification delivery is not ours to control.                                         |
 | NFR-03: Database batch query times out at 30 seconds (AC-02.2).                                            | Should   | I7 timeout setting (G3); F1; EC-17                                                   | Timeout is a configured setting that triggers the halt path.                                                                                             |
 | NFR-04: Security: least privilege, authenticated access, human confirmation before deletion.               | Must     | G1; API Gateway IAM; C3 task role; `audit delete` prompt; F2                         | Callers are authenticated; C3 holds only the permissions it needs; deletion needs a confirmation at the CLI and at the API.                              |
-| NFR-05: Security: code is reviewed and tested in an isolated environment.                                  | Should   | Terraform-defined stacks (D1 part 6)                                                 | Gap: the non-production stack and a sandbox repository for C1 are not yet specified; they become tasks next week.                                        |
+| NFR-05: Sandbox-only testing: 0 test runs against the production recipe database or a production repository. | Should   | Terraform stacks (D1 part 6, task T2); sandbox repository and non-production AWS account (Requirements A-02); test-runner account check (Test Plan part 5) | Isolation is designed: all C1 and C3 testing targets the sandbox repository and the non-production account, verified by TC-018 (and TC-027). Gap: the T2 `terraform apply` output is not yet committed, so deployment evidence is still missing. |
 | NFR-06: Cost: limit token and subscription spend.                                                          | Could    | Article cap (G3); fixed-rule scoring (D0 decision 2); on-demand storage              | Only relevant articles reach the model; no model call per recipe. Gap: costs are not yet measured.                                                       |
 | NFR-07: Scores are repeatable for the same recipe.                                                         | Should   | `AUDIT_RUN.ruleset_version`; `RULESET` (F3); EC-21                                   | The ruleset version is pinned per run and stored.                                                                                                        |
 | NFR-08: Destructive actions are traceable.                                                                 | Should   | `REMOVAL_LOG`; G4 entries with `run_id`                                              | Every delete has a log row and correlated log entries, each naming the confirmer (`confirmed_by`) and the run.                                           |
