@@ -2,8 +2,8 @@
 
 - **Project:** GE Appliances, a Haier Company: Agentic Upgrades
 - **Team members:** Dan Nassirharand, Maxwell Blevins
-- **Document version:** 1.1 (2026-11-11)
-- **Traces to:** [Requirements_Document.md](Requirements_Document.md) v1.4 and [Technical_Specification.md](Technical_Specification.md) v1.7. Requirement, constraint, and edge case IDs (REQ, NFR, CON, W, EC) are as defined there and in [D2](Design_Diagrams/D2_Detailed_Design.md).
+- **Document version:** 1.1 (2026-11-11), re-checked 2026-12-02 against Requirements v1.4 and Technical Specification v1.8: every case below appears in the specification's traceability matrix, and every REQ, NFR, and CON ID has at least one case. No case changed.
+- **Traces to:** [Requirements_Document.md](Requirements_Document.md) v1.4 and [Technical_Specification.md](Technical_Specification.md) v1.8 (v1.7 and v1.8 differ in wording only). Requirement, constraint, and edge case IDs (REQ, NFR, CON, W, EC) are as defined there and in [D2](Design_Diagrams/D2_Detailed_Design.md).
 - **Test lead (owns this document):** Dan Nassirharand.
 - **Case authors:** each component owner writes the cases for their component, as assigned in [Plan.md](Planning/Plan.md): Dan for C1, C2, the C3 command-line client, G2, G3, and G4; Maxwell for C3, C4, G1, and the Terraform stacks.
 

@@ -7,7 +7,7 @@
 
 **Goal statement:** Use AI agents to boost developer productivity, enabling the organization to deliver user features of higher quality and quantity.
 
-Status: feedback received from both reviewing teams. The top two issues we raised for other teams are still `TBD`.
+Status: all four items are closed in [D2](D2_Detailed_Design.md) (2026-12-02). PR-1: EC-02 and F4 confirm the older pass is discarded and posts nothing. PR-2: limit note in D2 2.5 and R10. PR-3 and PR-4: the overview in D2 part 1 names the two problems, ties each to the goal, and says why they are one project.
 
 ---
 

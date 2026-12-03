@@ -3,6 +3,8 @@
 **Team:** GE Appliances, a Haier Company
 **Team members:** Dan Nassirharand, Maxwell Blevins
 
+**Status:** reconciled 2026-12-02 with [Technical_Specification.md](../Technical_Specification.md) v1.8 (which governs) and Requirements v1.4. The data model (part 2), the audit loop and its edge cases (part 3), and the API contract (part 5) now carry the changes made in specification v1.2 to v1.7: the active-run lock, worker fencing, batch replay, per-recipe deletion claims, and the deletion request budget. Parts 1, 4, and 6 are unchanged.
+
 ---
 
 ## 1. Header, Scope, and Conventions
@@ -41,8 +43,9 @@ title: "Agentic Upgrades - D1 Data Model (C3 Recipe Audit Agent)"
 ---
 erDiagram
   AUDIT_RUN ||--o{ FLAGGED_RECIPE : "flags"
+  AUDIT_RUN ||--o| ACTIVE_RUN_LOCK : "holds"
   RECIPE ||--o{ FLAGGED_RECIPE : "is flagged as"
-  FLAGGED_RECIPE ||--o| REMOVAL_LOG : "is logged when deleted"
+  FLAGGED_RECIPE ||--o| REMOVAL_LOG : "is logged when claimed"
   RECIPE ||--o| KEEP_EXCEPTION : "may have"
 
   AUDIT_RUN {
@@ -50,11 +53,22 @@ erDiagram
     string status "RUNNING, HALTED, AWAITING_CONFIRMATION, COMPLETE"
     int threshold "0 to 100"
     string ruleset_version
-    string started_by
+    string started_by "verified IAM principal"
     string started_at "ISO 8601 UTC"
     string last_cursor "checkpoint"
+    int checkpoint_seq "committed batches"
     int scored_count
     int flagged_count
+    string halt_reason "empty unless HALTED (D2 2.1)"
+    int worker_epoch "fences stale workers"
+    int open_count "flag rows PENDING or DELETING"
+  }
+
+  ACTIVE_RUN_LOCK {
+    string lock_id PK "always AUDIT"
+    string run_id FK
+    string acquired_by
+    string acquired_at "ISO 8601 UTC"
   }
 
   RECIPE {
@@ -72,7 +86,11 @@ erDiagram
     string title "copy at flagging"
     int score "0 to 100"
     object[] defects "rule_id, field, reason"
-    string decision "PENDING, EXCEPTED, DELETED"
+    string decision "PENDING, DELETING, EXCEPTED, DELETED, RESOLVED"
+    int batch_seq "batch that wrote the row"
+    string claim_id "while a claim is held"
+    string claimed_by "while a claim is held"
+    string snapshot_hash "steps and ingredients as scored"
   }
 
   KEEP_EXCEPTION {
@@ -85,8 +103,10 @@ erDiagram
     string recipeId PK, FK
     int score "at deletion"
     object[] defects "snapshot at deletion"
-    string confirmed_by
-    string removed_at "ISO 8601 UTC"
+    string confirmed_by "verified IAM principal ARN"
+    string claim_id "claim that wrote the row"
+    string removed_at "ISO 8601 UTC, set at the claim"
+    string outcome "UNCONFIRMED only, spec 3.8"
   }
 ```
 
@@ -97,7 +117,7 @@ erDiagram
 | `FLAGGED_RECIPE` is an entity; only flagged recipes are stored.                                                                                              | Runs and recipes are many-to-many; this entity splits that into two one-to-many links and holds the per-run score. Passing recipes are only counted on `AUDIT_RUN`. | AC-02.1             |
 | Defects, steps, ingredients, and domains are attributes.                                                                                                     | They are always read with their parent and never queried alone.                                                                                                     | AC-02.1             |
 | `KEEP_EXCEPTION` is one-to-zero-or-one with `RECIPE`, not tied to a run. It is the source of truth; `FLAGGED_RECIPE.decision` is a display copy.             | An exception must apply to every future run.                                                                                                                        | UC-02 A2            |
-| `REMOVAL_LOG` is a separate record, zero or one per `FLAGGED_RECIPE`.                                                                                        | It must outlive the deleted recipe, and it is written before the delete.                                                                                            | UC-02 postcondition |
+| `REMOVAL_LOG` is a separate record, zero or one per `FLAGGED_RECIPE`.                                                                                        | It must outlive the deleted recipe, and it is written before the delete, in the same transaction as the deletion claim (spec 3.8).                                  | UC-02 postcondition |
 | `AUDIT_RUN.last_cursor` is the checkpoint.                                                                                                                   | A halted run resumes from the last fully scored batch.                                                                                                              | AC-02.2             |
 | `AUDIT_RUN.ruleset_version` records the ruleset used.                                                                                                        | Weights change, so a run must be reproducible.                                                                                                                      | AC-02.1             |
 | Indexed: `run_id` (partition key) with `recipeId` (sort key) on `FLAGGED_RECIPE` and `REMOVAL_LOG`; `recipeId` on `KEEP_EXCEPTION`; `run_id` on `AUDIT_RUN`. | One query returns a run's flagged recipes. The exception list is small and loaded whole at run start.                                                               | AC-02.1             |
@@ -116,9 +136,9 @@ erDiagram
 
 _Scoring (C4)._ Start at 100, subtract a penalty for each defect, and clamp to 0 to 100. The rules cover too few or very short instruction steps and missing or blank ingredient entries. Penalties and the threshold (default 70) are examples held in the ruleset file. The scorer reads only `steps` and `ingredients`; `title`, `domains`, and `cooktime` are carried but not scored.
 
-_Audit loop (C3)._ Load the full exception list. Starting at `last_cursor`, repeat: read a batch of recipes with a 30-second timeout, skip excepted and duplicate recipes, score each one, and upsert those below the threshold as `FLAGGED_RECIPE` rows. Then write `last_cursor`, `scored_count`, and `flagged_count` to `AUDIT_RUN` in one write, computed from the previous checkpoint's values rather than incremented. Flag rows are keyed upserts, so re-scoring a batch after a crash changes nothing. When the cursor is empty, set the status to `AWAITING_CONFIRMATION`.
+_Audit loop (C3)._ Load the full exception list. Starting at `last_cursor`, repeat: read a batch of recipes with a 30-second timeout, skip excepted and duplicate recipes, score each one, and write those below the threshold as `FLAGGED_RECIPE` rows tagged with the batch (`batch_seq`). Then write one conditional checkpoint on `AUDIT_RUN`: `last_cursor`, `checkpoint_seq`, `scored_count`, `flagged_count`, and `open_count`, computed from the previous checkpoint's values. The write is conditioned on `status = RUNNING` and the worker's `worker_epoch`, so a stale worker cannot commit. When the cursor is empty, the final checkpoint also sets `AWAITING_CONFIRMATION` in the same update. On resume, flag rows of the uncommitted batch are deleted before that batch is re-scored (Technical Specification 3.5 and 3.7).
 
-_Confirmation (C3)._ For each confirmed recipe, re-score it and skip it if it no longer scores below the threshold, then write its `REMOVAL_LOG` row, then delete it. When no flagged recipe is `PENDING`, set the status to `COMPLETE`.
+_Confirmation (C3)._ For each confirmed recipe, re-check the exception list and re-score it, and finish the row as `RESOLVED` if it is gone or no longer scores below the threshold. Otherwise claim the recipe and write its `REMOVAL_LOG` row in one transaction, then delete it with a delete conditional on the `steps` and `ingredients` that were scored, then mark the row `DELETED`. When `open_count` is 0 (no flagged recipe is `PENDING` or `DELETING`), set the status to `COMPLETE` and release the lock. Details and every failure path are in Technical Specification 3.8.
 
 **2. Inputs and outputs.**
 
@@ -140,16 +160,16 @@ _Confirmation (C3)._ For each confirmed recipe, re-score it and skip it if it no
 | Case                                                                     | Behavior                                                                                                      |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Empty batch                                                              | Treated as the last batch.                                                                                    |
-| Duplicate `recipeId`                                                     | Scored once within a batch; across batches the flag row is overwritten (same key).                            |
+| Duplicate `recipeId`                                                     | Scored once within a batch; across batches the later flag write is skipped and not counted (spec 3.7).        |
 | Score equal to the threshold                                             | Not flagged; only scores strictly below are flagged (AC-02.1).                                                |
 | Recipe on the exception list                                             | Skipped (UC-02 A2).                                                                                           |
-| Two start requests at once                                               | One succeeds through a conditional write on `AUDIT_RUN`; the other gets 409 `RUN_IN_PROGRESS`.                |
+| Two start requests at once                                               | One succeeds: both writes (lock item and run item) are one transaction on a shared lock key; the other gets 409 `RUN_IN_PROGRESS` (spec 3.5). |
 | Missing or wrong-typed `steps` or `ingredients`                          | Score 0 with defect `UNPARSEABLE`; the run continues.                                                         |
 | Batch read over 30 seconds or fails, or a flag or checkpoint write fails | Run set to `HALTED`, `last_cursor` unchanged, nothing more deleted, engineer told the resume point (AC-02.2). |
 | C3 restarts while a run is `RUNNING`                                     | On startup, any `RUNNING` run is set to `HALTED` (assumes one C3 instance); the engineer resumes it.          |
 | Recipe edited after it was flagged                                       | Re-scored at deletion; skipped if it no longer scores below the threshold.                                    |
 | Removal log write fails                                                  | That recipe is not deleted.                                                                                   |
-| Delete fails after the log write                                         | Recipe is not in `deleted_ids`; the log row stays and a retry overwrites it.                                  |
+| Delete fails after the log write                                         | Recipe is not in `deleted_ids`. A definitive failure releases the claim and its log row; an unknown outcome keeps both for reconciliation (spec 3.8). |
 
 ### Pull request review and article selection (C1 review pass, C2 article selection)
 
@@ -213,10 +233,10 @@ All C3 endpoints are HTTPS with JSON. API Gateway requires an AWS IAM (SigV4) si
 | Endpoint                                  | Inputs                                                                                                    | Outputs                                                                                                                                                                                                                                                                                                                                                        | Errors                                                                                                                                                                                                                                            |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /v1/audit-runs` (start)             | `threshold`: int, optional, 0 to 100, default 70.                                                         | 202: `run_id`: string, `status`: "RUNNING", `threshold`: int.                                                                                                                                                                                                                                                                                                  | 400 `INVALID_THRESHOLD`. 409 `RUN_IN_PROGRESS`: only one run at a time.                                                                                                                                                                           |
-| `GET /v1/audit-runs/{run_id}`             | `run_id`: string, required. `limit`: int, optional, 1 to 200, default 50. `page_token`: string, optional. | 200: `status`: "RUNNING" \| "HALTED" \| "AWAITING_CONFIRMATION" \| "COMPLETE", `scored_count`: int, `flagged_count`: int, `flagged`: {`recipeId`: string, `title`: string, `score`: int 0 to 100, `defects`: {`rule_id`: string, `field`: string, `reason`: string}[], `decision`: "PENDING" \| "EXCEPTED" \| "DELETED"}[], `next_page_token`: string or null. | 404 `RUN_NOT_FOUND`. 400 `INVALID_LIMIT`.                                                                                                                                                                                                         |
+| `GET /v1/audit-runs/{run_id}`             | `run_id`: string, required. `limit`: int, optional, 1 to 200, default 50. `page_token`: string, optional. | 200: `status`: "RUNNING" \| "HALTED" \| "AWAITING_CONFIRMATION" \| "COMPLETE", `scored_count`: int, `flagged_count`: int, `halt_reason`: string or null, `resume_point`: string or null (D2 2.1), `flagged`: {`recipeId`: string, `title`: string, `score`: int 0 to 100, `defects`: {`rule_id`: string, `field`: string, `reason`: string}[], `decision`: "PENDING" \| "DELETING" \| "EXCEPTED" \| "DELETED" \| "RESOLVED"}[], `next_page_token`: string or null. `flagged` lists committed batches only, so it matches `flagged_count` (spec 3.7). | 404 `RUN_NOT_FOUND`. 400 `INVALID_LIMIT`. 503 `STORE_UNAVAILABLE`.                                                                                                                                                                                                         |
 | `POST /v1/audit-runs/{run_id}/resume`     | `run_id`: string, required.                                                                               | 202: `status`: "RUNNING".                                                                                                                                                                                                                                                                                                                                      | 404 `RUN_NOT_FOUND`. 409 `RUN_NOT_HALTED`.                                                                                                                                                                                                        |
-| `POST /v1/audit-runs/{run_id}/exceptions` | `recipeIds`: string[], required, 1 to 200. `reason`: string, required, 1 to 500 characters.               | 200: `excepted_ids`: string[].                                                                                                                                                                                                                                                                                                                                 | 400 `INVALID_REQUEST`. 404 `RUN_NOT_FOUND`. 422 `RECIPE_NOT_FLAGGED`: ID not flagged in this run.                                                                                                                                                 |
-| `POST /v1/audit-runs/{run_id}/deletions`  | `recipeIds`: string[], required, 1 to 200.                                                                | 200: `deleted_count`: int, `deleted_ids`: string[]. IDs not listed were skipped (no longer below the threshold) or failed to delete, and can be retried.                                                                                                                                                                                                       | 400 `INVALID_REQUEST`. 404 `RUN_NOT_FOUND`. 409 `RUN_NOT_AWAITING_CONFIRMATION`: scoring not finished. 422 `RECIPE_NOT_DELETABLE`: not flagged in this run, or excepted. 503 `LOG_WRITE_FAILED`: removal log not written, so nothing was deleted. |
+| `POST /v1/audit-runs/{run_id}/exceptions` | `recipeIds`: string[], required, 1 to 200. `reason`: string, required, 1 to 500 characters.               | 200: `excepted_ids`: string[].                                                                                                                                                                                                                                                                                                                                 | 400 `INVALID_REQUEST`. 404 `RUN_NOT_FOUND`. 409 `RUN_NOT_AWAITING_CONFIRMATION`. 422 `RECIPE_NOT_FLAGGED`: ID not flagged in this run, or not `PENDING`.                                                                                                                                                 |
+| `POST /v1/audit-runs/{run_id}/deletions`  | `recipeIds`: string[], required, nonempty; at most 200 distinct IDs after C3 removes duplicates. | 200: `deleted_count`: int, `deleted_ids`: string[], and `not_deleted` (each ID with a reason such as `NO_LONGER_ELIGIBLE`, `RECIPE_CHANGED`, `CLAIMED_ELSEWHERE`, `DELETE_FAILED`, `OUTCOME_UNKNOWN`, or `NOT_ATTEMPTED`) when any ID was not deleted. Those IDs can be retried. The request has a 20-second budget (spec 3.8).                                                                                                                                                                                                       | 400 `INVALID_REQUEST`. 404 `RUN_NOT_FOUND`. 409 `RUN_NOT_AWAITING_CONFIRMATION`: scoring not finished. 422 `RECIPE_NOT_DELETABLE`: not flagged in this run, or excepted. 503 `LOG_WRITE_FAILED` or `OUTCOME_UNKNOWN`: the claim and removal-log write failed or is unresolved, and nothing was deleted (the body lists `not_deleted`). |
 
 **Example: confirm deletion of two flagged recipes**
 
