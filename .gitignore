@@ -24,3 +24,6 @@ build/
 .idea/
 *.log
 .DS_Store
+
+# Team and self assessments hold peer ratings
+private/

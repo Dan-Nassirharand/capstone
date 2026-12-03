@@ -2,9 +2,9 @@
 
 - **Project:** GE Appliances, a Haier Company: Agentic Upgrades
 - **Team members:** Dan Nassirharand, Maxwell Blevins
-- **Document version:** 1.7 (2026-11-11)
+- **Document version:** 1.8 (2026-12-02)
 - **Traces to:** [Requirements_Document.md](Requirements_Document.md) **version 1.4 (2026-10-29)**. Terms (Engineer, audit run, flagged recipe, triggering event, and so on) are used as defined in its glossary.
-- **Design sources:** [D0](Design_Diagrams/D0_High_Level_Design.md), [D1](Design_Diagrams/D1_Detailed_Design.md), [D2](Design_Diagrams/D2_Detailed_Design.md) (2026-10-14). Where this specification and those documents differ, this specification governs. Every difference is listed in part 1.
+- **Design sources:** [D0](Design_Diagrams/D0_High_Level_Design.md), [D1](Design_Diagrams/D1_Detailed_Design.md), [D2](Design_Diagrams/D2_Detailed_Design.md), each reconciled with this specification on 2026-12-02. Where they differ, this specification governs. Every difference is listed in part 1.
 
 **Contents**
 
@@ -21,6 +21,18 @@
 ## 1. Version and Change Log
 
 Each version names the Requirements Document version it traces to. Any later change to D0 to D2 or to the Requirements Document is logged here with the new requirements version.
+
+### Version 1.8 (2026-12-02), traces to Requirements v1.4
+
+Authors: Dan Nassirharand, Maxwell Blevins
+
+Final-report reconciliation. No endpoint, schema, requirement, or test case changed.
+
+- **D0, D1, and D2 now match this specification.** D0 (interfaces I1 to I9, the audit store, timing from the triggering event), D1 (data model, audit loop, edge cases, API contract), and D2 (F1, F2, F5, G4, EC-12, EC-13, and the traceability table with REQ IDs and the Requirements v1.4 priorities) were updated. The superseded items in the v1.2 to v1.5 entries below no longer remain in those documents.
+- **One name per component.** The matrix says "C3 service" and "C3 command-line client" (D2 2.2 and F5), not "C3 CLI" or "C3 and CLI". D0 flow diagrams use the full names C2 Knowledge Base Index and C4 Recipe Quality Scorer.
+- **Matrix wording.** The NFR-05 and NFR-10 rows no longer say "not yet specified" or "not yet designed": the Terraform stacks are task T2, and the usability session is TC-023 in the [Test_Plan.md](Test_Plan.md) (v1.1).
+- **PR #12 review fixes (2026-12-03).** I7 and I9 are shown as two-way (C3 ↔), matching D0 and D1, because C3 both reads and writes through them. The NFR-09 matrix row states that TC-022 tests 2,000,000 recipes and the 20,000,000 target is met by Analysis only. No behavior changed.
+- **Part 7 (Advisor Review Record)** states what is on record instead of TBD. The README (section 3) carries the same matrix with the priority column added.
 
 ### Version 1.7 (2026-11-11), traces to Requirements v1.4
 
@@ -162,9 +174,9 @@ I1 to I8 are from [D0 part 4](Design_Diagrams/D0_High_Level_Design.md#4-interfac
 | I4  | C1 → model (Copilot)     | JSON; HTTPS inside GitHub                             |
 | I5  | C1 → GitHub              | JSON; GitHub REST API over HTTPS                      |
 | I6  | CLI → C3                 | JSON over HTTPS REST, SigV4 signed (G1)               |
-| I7  | C3 → Recipe Database     | JSON items; AWS SDK for Java v2 (DynamoDB)            |
+| I7  | C3 ↔ Recipe Database     | JSON items; AWS SDK for Java v2 (DynamoDB)            |
 | I8  | C3 → C4                  | Java function call, in process                        |
-| I9  | C3 → audit store         | DynamoDB items; AWS SDK for Java v2                   |
+| I9  | C3 ↔ audit store         | DynamoDB items; AWS SDK for Java v2                   |
 | G1  | CLI → API Gateway → C3   | SigV4 over HTTPS; IAM authorization                   |
 | G4  | Components → log service | Structured log entry with allowlisted fields          |
 
@@ -219,7 +231,7 @@ I1 to I8 are from [D0 part 4](Design_Diagrams/D0_High_Level_Design.md#4-interfac
 - **Outputs:** `score` int 0 to 100, `defects` {`rule_id`, `field`, `reason`}[].
 - **On error:** a missing or wrong-typed field scores 0 with defect `UNPARSEABLE`. `UNKNOWN_RULESET` sets the run to HALTED (`CONFIG`).
 
-#### I9: C3 → audit store
+#### I9: C3 ↔ audit store
 
 - **Operations:**
   - Start a run and acquire the active-run lock (one transaction, 3.5)
@@ -696,8 +708,8 @@ One row per REQ, NFR, and CON ID.
 | REQ-06 | Recorded outcome with citations on the pull request                                     | C1; D0 I5 (`status`); D2 part 4 (cycle time is organization-measured)                                                                        | Designed | TC-006                 |
 | REQ-07 | Start an audit run; score the recipe database in batches                                | C3, C4; D0 I6, I7, I8; D1 `POST /v1/audit-runs`, `AUDIT_RUN`; D2 F1, 2.2; spec 3.5 active-run lock, 3.7 checkpoint                           | Designed | TC-007, TC-034, TC-035 |
 | REQ-08 | Flag recipes strictly below the threshold with field-level defects                      | C4; D0 I8; D1 `FLAGGED_RECIPE`, scoring algorithm; D2 2.3, EC-20                                                                             | Designed | TC-008, TC-036, TC-037 |
-| REQ-09 | Show flagged recipes with defects, paged, before deletion                               | C3 and CLI; D0 I6; D1 `GET /v1/audit-runs/{run_id}`; D2 2.2; spec 3.7 committed rows only                                                    | Designed | TC-009, TC-038, TC-039 |
-| REQ-10 | Delete only confirmed IDs; report the count                                             | C3 and CLI; D1 `POST .../deletions`; D2 F2, 2.2 `audit delete`, EC-14; spec 3.8 deletion claims and conditional delete                       | Designed | TC-010, TC-040, TC-041 |
+| REQ-09 | Show flagged recipes with defects, paged, before deletion                               | C3 service and command-line client; D0 I6; D1 `GET /v1/audit-runs/{run_id}`; D2 2.2; spec 3.7 committed rows only                                                    | Designed | TC-009, TC-038, TC-039 |
+| REQ-10 | Delete only confirmed IDs; report the count                                             | C3 service and command-line client; D1 `POST .../deletions`; D2 F2, 2.2 `audit delete`, EC-14; spec 3.8 deletion claims and conditional delete                       | Designed | TC-010, TC-040, TC-041 |
 | REQ-11 | Skip keep exceptions in later runs                                                      | C3; D1 `KEEP_EXCEPTION`, `POST .../exceptions`; D2 EC-14                                                                                     | Designed | TC-011                 |
 | REQ-12 | Halt on timeout or failure; keep checkpoint; show resume point                          | C3; D0 I7; D1 `last_cursor`; D2 F1, `halt_reason`, `resume_point`, EC-17                                                                     | Designed | TC-012                 |
 | REQ-13 | Removal log entry before each delete                                                    | C3; D1 `REMOVAL_LOG`; D2 F2, EC-18; spec 3.8 claim and log in one transaction                                                                | Designed | TC-013, TC-042, TC-043 |
@@ -705,12 +717,12 @@ One row per REQ, NFR, and CON ID.
 | NFR-02 | Author notified within 10 minutes of the triggering event when the knowledge base fails | C1; D2 F4 fallback, G2, EC-29                                                                                                                | Designed | TC-015                 |
 | NFR-03 | No batch read longer than 30 seconds                                                    | C3; D0 I7; D2 F1, G3 timeout setting, EC-17                                                                                                  | Designed | TC-016                 |
 | NFR-04 | Authorized requests only; no unconfirmed deletion                                       | G1; API Gateway IAM; C3 task role; D2 F2, 2.2 confirmation prompt, EC-26; spec 3.6                                                           | Designed | TC-017, TC-046, TC-047, TC-049 |
-| NFR-05 | All testing in the sandbox                                                              | Terraform stacks (D1 part 6); D2 part 4 gap (stack not yet specified)                                                                        | Planned  | TC-018                 |
+| NFR-05 | All testing in the sandbox                                                              | Terraform stacks (D1 part 6, task T2); D2 part 4 (REQ-level traceability); sandbox repository and non-production account (Requirements A-02)                                                                        | Planned  | TC-018                 |
 | NFR-06 | No model call per recipe; article cap                                                   | D0 decision 2, decision 3; D2 G3 article cap, EC-06                                                                                          | Designed | TC-019                 |
 | NFR-07 | Repeatable scores; ruleset version stored                                               | C4; D1 `ruleset_version`; D2 F3 `RULESET`, EC-21                                                                                             | Designed | TC-020                 |
 | NFR-08 | Deletions attributable to a confirmer and run                                           | `REMOVAL_LOG.confirmed_by`; G4 `correlation_id`, `confirmed_by`, `recipe_id` (spec 3.1, 3.6); per-recipe claim and reconciliation (spec 3.8) | Designed | TC-021, TC-048         |
-| NFR-09 | 100 times volume without gateway timeout or oversized pages                             | C3; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                       | Designed | TC-022                 |
-| NFR-10 | First-time Engineer completes the audit task in 10 minutes                              | C3 CLI; D2 2.2 command group and `--help`; five eligible pilot engineers (Requirements A-03); usability session not yet designed             | Planned  | TC-023                 |
+| NFR-09 | 100 times volume without gateway timeout or oversized pages                             | C3; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                       | Designed | TC-022 (2,000,000 recipes; the 20,000,000 target by Analysis only) |
+| NFR-10 | First-time Engineer completes the audit task in 10 minutes                              | C3 command-line client; D2 2.2 command group and `--help`; five eligible pilot engineers (Requirements A-03); usability session is TC-023 (Test_Plan.md)             | Planned  | TC-023                 |
 | NFR-11 | Crash recovery with the same flagged set over the same data; list matches count         | C3; D1 checkpoint; D2 F1, EC-13; spec 3.5 restart recovery and worker fencing, 3.7 replay of an interrupted batch                            | Designed | TC-024                 |
 | CON-01 | Security best practices                                                                 | G1; D0 part 6 minimal permissions; D2 F2; spec 3.6                                                                                           | Designed | TC-025                 |
 | CON-02 | Substantive code reviews                                                                | Delivery process: [Plan.md](Planning/Plan.md) R3 and section 4 (no D0 to D2 element)                                                         | Planned  | TC-026                 |
@@ -722,19 +734,19 @@ One row per REQ, NFR, and CON ID.
 
 ## 7. Advisor Review Record
 
-**Status:** the review date, discussion, and resulting changes are TBD. They are recorded here, with a change log entry for each resulting change, once the review is held.
+**Status:** no separate review meeting is on record. The Advisor meets the team five times a week for a 30-minute scrum ([Advisor_Feedback.md](Presentation/Advisor_Feedback.md)), and the team presented its deck in one of those meetings. No dated feedback on these two documents was written down, so none is claimed here. Open item: ask the Advisor to confirm the MoSCoW split, the numeric targets, and this matrix in writing with the Project Advisor Assessment (milestone M16, 2026-12-08), and log any change in part 1.
 
 - **Advisor:** Akshansh Gupta
-- **Date of review:** TBD
-- **Documents reviewed:** Requirements_Document.md v1.4, Technical_Specification.md v1.4
-- **Attendees:** TBD
+- **Date of review:** none recorded (daily scrum with the Advisor, 5 times a week)
+- **Documents reviewed:** Requirements_Document.md v1.4 and Technical_Specification.md v1.8 are the versions to confirm
+- **Attendees:** Dan Nassirharand, Maxwell Blevins, Akshansh Gupta (the daily scrum attendees)
 
 ### What was discussed
 
-1. **MoSCoW split and the Won't list.** Advisor feedback: TBD.
-2. **Numeric targets in REQ and NFR statements.** Advisor feedback: TBD.
-3. **Traceability matrix and ORPHANED check.** Advisor feedback: TBD.
+1. **MoSCoW split and the Won't list.** Advisor feedback: not recorded.
+2. **Numeric targets in REQ and NFR statements.** Advisor feedback: not recorded.
+3. **Traceability matrix and ORPHANED check.** Advisor feedback: not recorded.
 
 ### Changes produced
 
-TBD.
+None recorded.
