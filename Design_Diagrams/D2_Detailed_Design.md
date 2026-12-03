@@ -3,7 +3,7 @@
 **Team:** GE Appliances, a Haier Company
 **Team members:** Dan Nassirharand, Maxwell Blevins
 
-**Status:** reconciled 2026-12-02 with [Technical_Specification.md](../Technical_Specification.md) v1.8 (which governs) and [Requirements_Document.md](../Requirements_Document.md) v1.4. Requirement IDs are REQ-nn and NFR-nn (the original FR-nn IDs were renamed in Requirements v1.0, same numbers). Figures F1, F2, and F5, the glue table, edge cases EC-12 and EC-13, and the traceability table (part 4) are updated for the specification changes of v1.2 to v1.7. Peer review items are closed in parts 5 and 6.
+**Status:** reconciled 2026-12-02 with [Technical_Specification.md](../Technical_Specification.md) v1.8 (which governs) and [Requirements_Document.md](../Requirements_Document.md) v1.4. Requirement IDs are REQ-nn and NFR-nn (the original FR-nn IDs were renamed in Requirements v1.0, same numbers). Figures F1, F2, and F5, the glue table, edge cases EC-12 and EC-13, and the traceability table (part 4) are updated for the specification changes of v1.2 to v1.7. Peer review items are closed in parts 5 and 6. Review fixes on 2026-12-03 (PR #12): the uncertain-delete guard in F2, the 2.1 interface summary, and the NFR-05 and REQ-09 rows of part 4.
 
 ---
 
@@ -88,19 +88,20 @@ flowchart TD
   G -- "recipe changed, no earlier uncertain attempt: release claim, skip" --> D
   G -- "recipe absent, no earlier uncertain attempt: release claim, RECIPE_ABSENT" --> D
   G -- "definitive failure, no earlier uncertain attempt: release claim, DELETE_FAILED" --> D
-  G -- "outcome unknown, or changed or failed after an uncertain attempt: keep claim and log row, OUTCOME_UNKNOWN" --> D
+  G -- "outcome unknown, or changed or failed after an uncertain attempt: keep claim and log row, OUTCOME_UNKNOWN, go on to next ID" --> D
   G -- "ok, or absent after an uncertain attempt" --> H["Mark DELETED"]
   H --> D
   D -- "no IDs left" --> I["200 deleted_ids and not_deleted"]
 ```
 
-**Interface.** The D1 endpoints (D1 part 5) are unchanged except:
+**Interface.** This is a partial summary of the changes to the D1 endpoints (D1 part 5), which already carry the 200-distinct-ID limit after de-duplication and the per-ID `not_deleted` reasons. The full contract is [Technical Specification 3.2](../Technical_Specification.md).
 
 | Change                                 | Detail                                                                                                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /v1/audit-runs/{run_id}` response | Adds `halt_reason`: string or null, and `resume_point`: string or null (the checkpoint cursor, shown only when `HALTED`).                                                                    |
 | `GET /v1/audit-runs/{run_id}` errors   | Adds 503 `STORE_UNAVAILABLE`.                                                                                                                                                                |
-| `POST .../deletions` partial failure   | A claim or log write failure stops the loop. 200 with `deleted_ids` and a `not_deleted` list (each ID with a reason); 503 `LOG_WRITE_FAILED` or `OUTCOME_UNKNOWN` only if none were deleted. |
+| `POST .../deletions` partial failure   | A failed or unresolved claim and log write stops the loop. An unknown delete outcome does not: that ID keeps its claim and log row and is reported as `OUTCOME_UNKNOWN`, and each later ID still needs its own claim and conditional delete (spec 3.8). 200 with `deleted_ids` and a `not_deleted` list (each ID with a reason); 503 `LOG_WRITE_FAILED` or `OUTCOME_UNKNOWN` only if none were deleted. |
+| All endpoints, errors                  | Adds 403 `FORBIDDEN` when the request carries no verified caller identity; nothing is changed (spec 3.6). |
 
 ### 2.2 C3 command-line client
 
@@ -298,7 +299,7 @@ Priority: Must, Should, Could, as in [Requirements v1.4](../Requirements_Documen
 | REQ-06: Record a pass/fail outcome with citations, and review cycle time.                                  | Could    | `status` and comments on the PR (I5)                                                 | Outcome lives on the PR. Cycle time is derived by the organization's existing measurement, not by C1 (explained gap).                                    |
 | REQ-07: Engineer starts an audit that scores recipes in batches.                                           | Must     | `POST /v1/audit-runs`; `AUDIT_RUN`; `audit start` (2.2); F1                          | Start creates a run; the audit loop reads and scores batches.                                                                                            |
 | REQ-08: Flag recipes below the threshold with the specific field.                                          | Must     | `FLAGGED_RECIPE.defects`; `score()` (2.3)                                            | Each defect carries `rule_id`, `field`, and `reason`.                                                                                                    |
-| REQ-09: Engineer reviews flagged recipes with the justification.                                           | Must     | `GET /v1/audit-runs/{run_id}`; `audit status` (2.2)                                  | Paged status lists each flagged recipe with its defects.                                                                                                 |
+| REQ-09: Show every flagged recipe with its title, score, defects, and decision, at most 200 per page, before any deletion. | Must     | `GET /v1/audit-runs/{run_id}` (`limit` 1 to 200); `audit status` (2.2)               | Paged status lists each flagged recipe with `title`, `score`, `defects`, and `decision`, committed rows only (spec 3.7). |
 | REQ-10: Confirm deletion; report the count removed.                                                        | Must     | `POST .../deletions`; `deleted_count`; F2; `audit delete` (2.2)                      | Only confirmed IDs are deleted; the count is returned. A per-recipe claim and a conditional delete keep each deletion attributable and exact (spec 3.8). |
 | REQ-11: Recipes marked as keep exceptions are excluded from later runs.                                    | Should   | `KEEP_EXCEPTION`; `POST .../exceptions`; EC-14                                       | Exception list is loaded at each run start and re-checked before each delete. Gap: no removal (Q2).                                                      |
 | REQ-12: On a database timeout or failure, halt, checkpoint, and tell the engineer the resume point.        | Should   | `AUDIT_RUN.last_cursor`, `halt_reason`, `resume_point`; F1; `POST .../resume`; EC-17 | Halt keeps the cursor; status shows the resume point; resume continues from it.                                                                          |

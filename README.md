@@ -39,7 +39,7 @@ This README is the design report. Every document it summarizes is one click away
 
 **Abstract** (399 ASCII characters):
 
-> Agentic Upgrades uses AI agents to boost developer productivity at GE Appliances. A pull request review agent posts inline comments that each cite a knowledge base article within 5 minutes. A recipe audit agent scores recipes from 0 to 100, flags low-quality ones, and deletes only those an engineer confirms, with a log of who confirmed. It runs on AWS with IAM and is validated by pilot engineers.
+> Agentic Upgrades uses AI agents to boost developer productivity at GE Appliances. A pull request review agent comments within 5 minutes of each push, citing a knowledge base article or marking a finding Low or Medium. A recipe audit agent scores recipes 0 to 100, flags low ones, and deletes only those an engineer confirms, logging who confirmed. It runs on AWS and is validated by pilot engineers.
 
 ---
 
@@ -51,7 +51,7 @@ This README is the design report. Every document it summarizes is one click away
 
 | Problem                          | Agents                                          | What the engineer gets                                                                                                                                    |
 | -------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Slow pull request review (UC-01) | C1 PR Review Agent, C2 Knowledge Base Index     | Inline review comments, each citing a knowledge base article, within 5 minutes of each push                                                               |
+| Slow pull request review (UC-01) | C1 PR Review Agent, C2 Knowledge Base Index     | Inline review comments within 5 minutes of the latest push, each citing a knowledge base article or, when no article applies, marked Low or Medium |
 | Low-quality recipe data (UC-02)  | C3 Recipe Audit Agent, C4 Recipe Quality Scorer | Recipes scored 0 to 100, low scorers flagged with the failing field, and only engineer-confirmed recipes deleted, with a removal log naming who confirmed |
 
 Full text: [Project-Description.md](Project-Description.md). Scope and timeline are subject to change with business need, because this is an industry project.
@@ -148,7 +148,7 @@ Rebuilt on 2026-12-02 from the reconciled documents. Every `REQ`, `NFR`, and `CO
 | NFR-06 | Could    | No model call per recipe; article cap                                                   | D0 decisions 2 and 3; D2 G3 article cap, EC-06                                                                                                 | Designed | TC-019                         |
 | NFR-07 | Should   | Repeatable scores; ruleset version stored                                               | C4; D1 `ruleset_version`; D2 F3 `RULESET`, EC-21                                                                                               | Designed | TC-020                         |
 | NFR-08 | Should   | Deletions attributable to a confirmer and a run                                         | `REMOVAL_LOG.confirmed_by`; G4 `correlation_id`, `confirmed_by`, `recipe_id` (spec 3.1, 3.6); per-recipe claim and reconciliation (spec 3.8)   | Designed | TC-021, TC-048                 |
-| NFR-09 | Could    | 100 times the volume without gateway timeout or oversized pages                         | C3 service; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                 | Designed | TC-022                         |
+| NFR-09 | Could    | 100 times the volume without gateway timeout or oversized pages                         | C3 service; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                 | Designed | TC-022 (2,000,000 recipes; the 20,000,000 target by Analysis only) |
 | NFR-10 | Should   | A first-time Engineer completes the audit task in 10 minutes                            | C3 command-line client; D2 2.2 command group and `--help`; five eligible pilot engineers (Requirements A-03)                                   | Planned  | TC-023                         |
 | NFR-11 | Should   | Crash recovery with the same flagged set over the same data; list matches count         | C3 service; D1 checkpoint; D2 F1, EC-13; spec 3.5 restart recovery and fencing, 3.7 replay                                                     | Designed | TC-024                         |
 | CON-01 | n/a      | Security best practices                                                                 | G1; D0 part 6 minimal permissions; D2 F2; spec 3.6                                                                                             | Designed | TC-025                         |
@@ -157,7 +157,7 @@ Rebuilt on 2026-12-02 from the reconciled documents. Every `REQ`, `NFR`, and `CO
 | CON-04 | n/a      | Minimize token and subscription cost                                                    | D0 decisions 2 and 3; D1 part 6 Copilot and on-demand billing; D2 G3 article cap                                                               | Designed | TC-028                         |
 | CON-05 | n/a      | Benefit developers and consumers                                                        | D0 part 1 goal; pilot validation, tasks T11 and T12 (no D0 to D2 element)                                                                      | Planned  | TC-029                         |
 
-**Known limits of the matrix.** REQ-04 (TC-004) is written but deferred, because GitHub's native resolve is not our code. NFR-09 runs at 2,000,000 recipes and extrapolates. Both are recorded in [Test_Plan.md part 1](Test_Plan.md#1-scope).
+**Known limits of the matrix.** REQ-04 (TC-004) is written but deferred, because GitHub's native resolve is not our code. NFR-09 targets about 20,000,000 recipes (100 times today's 200,000), but TC-022 tests only 2,000,000 and an Analysis extrapolates the rest, so NFR-09 is not verified by test at full scale. Both are recorded in [Test_Plan.md part 1](Test_Plan.md#1-scope).
 
 ### 3.6 Reverse checks: no orphans
 

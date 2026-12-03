@@ -31,6 +31,7 @@ Final-report reconciliation. No endpoint, schema, requirement, or test case chan
 - **D0, D1, and D2 now match this specification.** D0 (interfaces I1 to I9, the audit store, timing from the triggering event), D1 (data model, audit loop, edge cases, API contract), and D2 (F1, F2, F5, G4, EC-12, EC-13, and the traceability table with REQ IDs and the Requirements v1.4 priorities) were updated. The superseded items in the v1.2 to v1.5 entries below no longer remain in those documents.
 - **One name per component.** The matrix says "C3 service" and "C3 command-line client" (D2 2.2 and F5), not "C3 CLI" or "C3 and CLI". D0 flow diagrams use the full names C2 Knowledge Base Index and C4 Recipe Quality Scorer.
 - **Matrix wording.** The NFR-05 and NFR-10 rows no longer say "not yet specified" or "not yet designed": the Terraform stacks are task T2, and the usability session is TC-023 in the [Test_Plan.md](Test_Plan.md) (v1.1).
+- **PR #12 review fixes (2026-12-03).** I7 and I9 are shown as two-way (C3 ↔), matching D0 and D1, because C3 both reads and writes through them. The NFR-09 matrix row states that TC-022 tests 2,000,000 recipes and the 20,000,000 target is met by Analysis only. No behavior changed.
 - **Part 7 (Advisor Review Record)** states what is on record instead of TBD. The README (section 3) carries the same matrix with the priority column added.
 
 ### Version 1.7 (2026-11-11), traces to Requirements v1.4
@@ -173,9 +174,9 @@ I1 to I8 are from [D0 part 4](Design_Diagrams/D0_High_Level_Design.md#4-interfac
 | I4  | C1 → model (Copilot)     | JSON; HTTPS inside GitHub                             |
 | I5  | C1 → GitHub              | JSON; GitHub REST API over HTTPS                      |
 | I6  | CLI → C3                 | JSON over HTTPS REST, SigV4 signed (G1)               |
-| I7  | C3 → Recipe Database     | JSON items; AWS SDK for Java v2 (DynamoDB)            |
+| I7  | C3 ↔ Recipe Database     | JSON items; AWS SDK for Java v2 (DynamoDB)            |
 | I8  | C3 → C4                  | Java function call, in process                        |
-| I9  | C3 → audit store         | DynamoDB items; AWS SDK for Java v2                   |
+| I9  | C3 ↔ audit store         | DynamoDB items; AWS SDK for Java v2                   |
 | G1  | CLI → API Gateway → C3   | SigV4 over HTTPS; IAM authorization                   |
 | G4  | Components → log service | Structured log entry with allowlisted fields          |
 
@@ -230,7 +231,7 @@ I1 to I8 are from [D0 part 4](Design_Diagrams/D0_High_Level_Design.md#4-interfac
 - **Outputs:** `score` int 0 to 100, `defects` {`rule_id`, `field`, `reason`}[].
 - **On error:** a missing or wrong-typed field scores 0 with defect `UNPARSEABLE`. `UNKNOWN_RULESET` sets the run to HALTED (`CONFIG`).
 
-#### I9: C3 → audit store
+#### I9: C3 ↔ audit store
 
 - **Operations:**
   - Start a run and acquire the active-run lock (one transaction, 3.5)
@@ -720,7 +721,7 @@ One row per REQ, NFR, and CON ID.
 | NFR-06 | No model call per recipe; article cap                                                   | D0 decision 2, decision 3; D2 G3 article cap, EC-06                                                                                          | Designed | TC-019                 |
 | NFR-07 | Repeatable scores; ruleset version stored                                               | C4; D1 `ruleset_version`; D2 F3 `RULESET`, EC-21                                                                                             | Designed | TC-020                 |
 | NFR-08 | Deletions attributable to a confirmer and run                                           | `REMOVAL_LOG.confirmed_by`; G4 `correlation_id`, `confirmed_by`, `recipe_id` (spec 3.1, 3.6); per-recipe claim and reconciliation (spec 3.8) | Designed | TC-021, TC-048         |
-| NFR-09 | 100 times volume without gateway timeout or oversized pages                             | C3; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                       | Designed | TC-022                 |
+| NFR-09 | 100 times volume without gateway timeout or oversized pages                             | C3; D1 part 3 complexity; cursor, checkpoint, paged status (D2 part 4)                                                                       | Designed | TC-022 (2,000,000 recipes; the 20,000,000 target by Analysis only) |
 | NFR-10 | First-time Engineer completes the audit task in 10 minutes                              | C3 command-line client; D2 2.2 command group and `--help`; five eligible pilot engineers (Requirements A-03); usability session is TC-023 (Test_Plan.md)             | Planned  | TC-023                 |
 | NFR-11 | Crash recovery with the same flagged set over the same data; list matches count         | C3; D1 checkpoint; D2 F1, EC-13; spec 3.5 restart recovery and worker fencing, 3.7 replay of an interrupted batch                            | Designed | TC-024                 |
 | CON-01 | Security best practices                                                                 | G1; D0 part 6 minimal permissions; D2 F2; spec 3.6                                                                                           | Designed | TC-025                 |
