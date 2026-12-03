@@ -160,7 +160,7 @@
 
 **Hours.** 6 (estimate).
 
-**Blocking.** The T1 report, the T2 apply output, and the status of T3 and T4 are not in the repository. The advisor assessment depends on the advisor's schedule. Maxwell's hours are his to confirm.
+**Blocking.** The T1 report, the T2 apply output, and the status of T3 and T4 are not in the repository. The advisor assessment depends on the advisor's schedule.
 
 ---
 

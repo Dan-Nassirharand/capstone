@@ -3,7 +3,7 @@
 - **Project:** GE Appliances, a Haier Company: Agentic Upgrades
 - **Author:** Maxwell Blevins (blevinmw@mail.uc.edu)
 - **Covers:** Course weeks 1 to 14, Fall 2026 (week 1 begins Monday Aug 31; week 14 begins Monday Nov 30)
-- **Submitted:** 2026-12-02, with the design report ([README.md](../README.md))
+- **Submitted:** 2026-12-03, with the design report ([README.md](../README.md)). Drafted with Dan from the repository on 2026-12-02; reviewed, corrected, and confirmed by me on 2026-12-03.
 
 ## How this notebook was written
 
@@ -148,17 +148,17 @@
 
 ## Week 14 (Nov 30) (reconstructed)
 
-**What I worked on.** Final report, notebooks, and the self assessment, due Dec 2. I reviewed the reconciled D0 to D2 and the specification v1.8 against the C3 components I own.
+**What I worked on.** Final report, notebooks, and the self assessment, due Dec 2. I reviewed the reconciled D0 to D2 and the specification v1.8 against the C3 components I own. On Dec 3 I addressed the two Copilot review comments on PR #12 (the uncertain-delete guard in D2 F2 and the NFR-05 sandbox row), added estimated values for the donated items (README section 9), rebuilt the meeting notes (README appendix C), and confirmed this notebook.
 
-**Decisions made.** Reconcile the design documents with the specification before assembling the report, so no stale diagram is linked.
+**Decisions made.** Reconcile the design documents with the specification before assembling the report, so no stale diagram is linked. Value donated items from public list prices and label them as estimates, because GE has not stated values. Leave the T1 and T2 evidence as open items instead of claiming them done.
 
-**Hours.** 6 (estimate).
+**Hours.** 8 (estimate).
 
 **Blocking.** The Dec 2 deadline; the T1 and T2 evidence is still missing from the repository.
 
 ---
 
-**Total hours: 75 (estimated; Weeks 1 to 14: 3 + 4 + 3 + 4 + 7 + 5 + 6 + 3 + 10 + 7 + 6 + 7 + 4 + 6).**
+**Total hours: 77 (estimated; Weeks 1 to 14: 3 + 4 + 3 + 4 + 7 + 5 + 6 + 3 + 10 + 7 + 6 + 7 + 4 + 8).**
 
 ## Summary
 

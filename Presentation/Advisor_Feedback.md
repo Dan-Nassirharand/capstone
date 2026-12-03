@@ -18,7 +18,7 @@
 
 ## 3. Summary of changes
 
-We meet with the advisor 5 times a week, so we had a clear direction for the deck throughout and needed no separate feedback round. We presented the deck in one of these daily meetings and no changes were requested. The deck, the speaker split (300 seconds each), and the timing are unchanged.
+We meet with the advisor 5 times a week, so we had a clear direction for the deck throughout and needed no separate feedback round. We presented the deck in one of these daily meetings and no changes were requested. The deck, the speaker split between Dan and Maxwell, and the 300-second total in the [run sheet](Run_Sheet.md) are unchanged.
 
 ## 4. Open items
 

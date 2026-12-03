@@ -1,6 +1,6 @@
 # Agentic Upgrades: Final Design Report (Fall 2026)
 
-**GE Appliances, a Haier Company** | University of Cincinnati senior capstone | Report date: 2026-12-02 | Git tag: `cs5001-final`
+**GE Appliances, a Haier Company** | University of Cincinnati senior capstone | Report date: 2026-12-03 | Git tag: `cs5001-final`
 
 This README is the design report. Every document it summarizes is one click away from the section that mentions it.
 
@@ -281,8 +281,8 @@ Plan to resolve it:
 | Advisor written confirmation of the MoSCoW split, numeric targets, and matrix (spec part 7)               | Dan          | Dec 8, with the advisor assessment   |
 | Name five eligible pilot engineers and one backup (A-03, R7)                                              | Dan          | Jan 27 (M18)                         |
 | OQ-02: GE technical liaison accepts the scoring rules and threshold                                       | Maxwell      | Nov 25 (passed; status not recorded) |
-| Value of donated items (section 9)                                                                        | Dan, Maxwell | Dec 8                                |
 | Backup slides 11 to 16 of the deck show the Oct 2026 D1 and D2 figures; the current ones are in section 3 | Maxwell      | Before the Apr 22 presentation       |
+| Backup slide 17 says 600 seconds (300 each); correct it to the 300-second run sheet plan                  | Maxwell      | Before the Apr 22 presentation       |
 
 ---
 
@@ -306,7 +306,7 @@ Related: [Ethics_Statement.md](Ethics_Statement.md) (privacy, security, licensin
 - Speaker plan, anticipated questions, and rehearsal log: [Run_Sheet.md](Presentation/Run_Sheet.md) ([PDF](Presentation/Run_Sheet.pdf))
 - Advisor review of the deck: [Advisor_Feedback.md](Presentation/Advisor_Feedback.md) ([PDF](Presentation/Advisor_Feedback.pdf))
 
-The deck's backup slides 11 to 16 reproduce the D1 data model and the D2 figures F1 to F5 as of October. The current versions are in [section 3.2](#32-design-diagrams-and-conventions); the specification governs.
+The deck's backup slides 11 to 16 reproduce the D1 data model and the D2 figures F1 to F5 as of October. The current versions are in [section 3.2](#32-design-diagrams-and-conventions); the specification governs. Backup slide 17 gives a 600-second total (300 per speaker); the governing plan is the 300-second total in the run sheet, which the Nov 16 rehearsal was timed against.
 
 ---
 
@@ -335,15 +335,17 @@ The Project Advisor Assessment is a separate PDF that the advisor signs and subm
 
 **Expenses to date:** none. The team has bought nothing for the project, and no purchase appears in the repository, the plan, or the effort matrix.
 
-**Donated items.** Each is provided to the team at no charge. The providers have not stated a dollar value, so none is claimed here; requesting a value is an open item in [4.5](#45-readiness-for-spring).
+**Donated items.** Each is provided to the team at no charge. GE has not stated a dollar value, so the values below are the team's estimates for Aug 24 to Dec 2, 2026, from public list prices; they are not invoices.
 
-| Item                                             | Source                                                                           | Use                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------- |
-| GitHub Copilot code review and its model         | GitHub, under the organization's plan (CON-04)                                   | C1 review passes                 |
-| Non-production AWS account                       | Provided through the Advisor (Requirements A-02)                                 | C3 and Terraform stacks, testing |
-| Sandbox repository and knowledge base repository | Provided through the Advisor (A-01, A-02)                                        | C1 and C2 testing                |
-| Recipe data for validation                       | Provided through the Advisor; the public repository holds only synthetic recipes | C3 and C4 validation             |
-| Advisor and pilot engineer time                  | GE Appliances                                                                    | Daily meetings, pilot sessions   |
+| Item                                             | Source                                                                           | Use                              | Estimated value to date | Basis of the estimate                                                                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GitHub Copilot code review and its model         | GitHub, under GE's organization plan (CON-04)                                    | C1 review passes                 | $152                    | Copilot Business list price, $19 per user per month, for 2 members over 4 months (Sep to Dec)                           |
+| Non-production AWS account                       | GE, provided through the Advisor (Requirements A-02)                             | C3 and Terraform stacks, testing | $20                     | One small Fargate task, API Gateway, and on-demand DynamoDB during feasibility (T2), at AWS on-demand list prices        |
+| Sandbox repository and knowledge base repository | GE, provided through the Advisor (A-01, A-02)                                    | C1 and C2 testing                | $0                      | Included in GE's existing GitHub organization plan; no added seats or storage                                           |
+| Recipe data for validation                       | GE, provided through the Advisor; the public repository holds only synthetic recipes | C3 and C4 validation             | $0                      | Existing internal data, with no market price; access only                                                               |
+| Advisor time                                     | Akshansh Gupta, GE Appliances                                                    | Daily scrum, reviews             | $2,625                  | 35 hours (30 minutes, 5 times a week, for 14 weeks) at an assumed $75 per hour                                          |
+| Pilot engineer time                              | GE Appliances                                                                    | Pilot sessions (T11, T12)        | $0                      | No pilot session has been held yet; pilot sessions start in spring 2027                                                 |
+| **Total**                                        |                                                                                  |                                  | **$2,797**              | Estimate                                                                                                                |
 
 Expected recurring costs (Copilot usage, Fargate, DynamoDB per-request billing) are small and are billed to the donor accounts. Measuring them is covered by TC-028.
 
@@ -374,15 +376,24 @@ Remote: `https://github.com/Dan-Nassirharand/capstone` (pull requests #1 to #11 
 
 ### C. Meeting notes
 
-| Date                              | Meeting                                                                          | Record                                                                                                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Aug 24                            | First meeting with the faculty advisor candidate; project ideation               | Week 1 notes in the git history (commit `eba33cd`)                                                                                                                   |
-| Daily, 5 times a week, 30 minutes | Daily scrum with the advisor, Dan, and Maxwell                                   | [Advisor_Feedback.md](Presentation/Advisor_Feedback.md)                                                                                                              |
-| Oct 14                            | Peer design review by Teams 15 and 46                                            | [Peer_Review_Notes.md](Design_Diagrams/Peer_Review_Notes.md)                                                                                                         |
-| Oct 28 to Nov 11                  | Pull request reviews of the plan, specification, test plan, and ethics statement | PR #7 to #10 on GitHub; the review fixes are listed in the version logs of [Technical_Specification.md](Technical_Specification.md) and [Test_Plan.md](Test_Plan.md) |
-| Nov 16                            | Timed full-group presentation rehearsal, 5:30 against a 5:00 plan                | Rehearsal log in [Run_Sheet.md](Presentation/Run_Sheet.md)                                                                                                           |
+We met the advisor in a 30-minute daily scrum, 5 times a week, and worked together on every deliverable. Per-meeting minutes were not kept, because the project involves proprietary company work. The notes below are **reconstructed on 2026-12-03** from the dated commits, pull requests, version logs, and both notebooks; they record the decision-making meetings of each week, not every scrum.
 
-Per-meeting minutes of the daily scrum were not kept, because the project involves proprietary company work. The record is the dated commits, pull requests, and version logs above.
+| Date (2026) | Meeting and attendees                                          | Topics                                                                     | Decisions and outcomes                                                                                                                                      | Record                                                                                                         |
+| ----------- | -------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Aug 24      | Dan with the faculty advisor candidate                         | Project ideation                                                           | Keep every deliverable as markdown, one branch and pull request per assignment                                                                              | Week 1 notes (commit `eba33cd`), PR #1, #2                                                                     |
+| Sep 8       | Dan, Maxwell                                                   | Team formation and topic                                                   | Form the team; AI agents to boost developer productivity at GE Appliances, a backend and cloud project                                                      | [Project-Description.md](Project-Description.md)                                                               |
+| Sep 16      | Dan, Maxwell, Akshansh Gupta (advisor)                         | Team contract, constraints essay                                           | Advisor approved the contract; constraints framed as security, professional, social, with security weighted highest                                        | PR #3, #4; [Constraints_Essay.md](Constraints_Essay.md)                                                        |
+| Sep 23      | Dan, Maxwell                                                   | Stakeholders and user stories                                              | Engineer primary, SmartHQ consumer secondary, call center operator hidden; only US-01 gets requirements                                                     | [User_Stories.md](User_Stories.md)                                                                             |
+| Sep 28      | Dan, Maxwell, advisor (daily scrum)                            | Use cases, acceptance criteria, D0                                         | The five D0 decisions: confirmed deletion, fixed-rule scoring, article cap, two agents, re-review on each push                                              | PR #5, #6; [D0](Design_Diagrams/D0_High_Level_Design.md)                                                       |
+| Oct 6       | Dan, Maxwell                                                   | D1 technology choices                                                      | DynamoDB, Java and Spring Boot with picocli, ECS Fargate behind API Gateway with IAM; C1 and C2 as GitHub configuration                                     | [D1](Design_Diagrams/D1_Detailed_Design.md) part 6                                                             |
+| Oct 14      | Dan, Maxwell, Teams 15 and 46                                  | Peer design review of D0 to D2                                             | Items PR-1 to PR-4 accepted; plain-language overview added; concurrent passes covered by EC-02                                                              | [Peer_Review_Notes.md](Design_Diagrams/Peer_Review_Notes.md)                                                   |
+| Oct 20      | Dan, Maxwell                                                   | Task list and work split                                                   | Split by component (Dan: C1, C2, G2 to G4, CLI; Maxwell: C3, C4, G1, Terraform); each reviews the other's tasks                                             | [Tasklist.md](Tasklist.md), [Plan.md](Planning/Plan.md)                                                        |
+| Oct 27      | Dan, Maxwell, advisor (daily scrum)                            | Plan, requirements, specification                                          | MoSCoW re-prioritization (9 of 24 Must); active-run lock and per-recipe deletion claim added                                                                | PR #7, #8; specification v1.2 to v1.4 version log                                                              |
+| Nov 3       | Dan, Maxwell                                                   | Test plan and PR #9 review                                                 | Three cases per Must requirement; Copilot trials are never re-run until they pass; C2 logs selected articles                                                | PR #9; [Test_Plan.md](Test_Plan.md) v1.0, v1.1                                                                 |
+| Nov 10      | Dan, Maxwell                                                   | Ethics statement and security review                                       | API throttle 5 per second, burst 10; 30-day logs; 1-hour sessions; no personal data in `--reason`                                                           | PR #10; [Ethics_Statement.md](Ethics_Statement.md); specification v1.6, v1.7                                   |
+| Nov 16      | Dan, Maxwell; deck shown to the advisor in the daily scrum     | Presentation rehearsal and advisor review of the deck                      | Rehearsal ran 5:30 against a 5:00 plan; advisor requested no changes; alternate slides, synthetic data only                                                 | [Run_Sheet.md](Presentation/Run_Sheet.md), [Advisor_Feedback.md](Presentation/Advisor_Feedback.md), PR #11     |
+| Nov 24      | Dan, Maxwell                                                   | T3 and T4 progress before Thanksgiving                                     | No decision recorded; completion of T3 and T4 not recorded (see 4.5)                                                                                        | [Plan.md](Planning/Plan.md)                                                                                    |
+| Dec 1 to 3  | Dan, Maxwell                                                   | Final report assembly and PR #12 review                                    | Reconcile D0 to D2 with specification v1.8 first; open items listed, not claimed done; review fixes to D2 F2 and the NFR-05 row                             | PR #12                                                                                                         |
 
 ### D. Evidence of 45 hours of effort per member
 
@@ -405,20 +416,20 @@ Each member's weekly entries are in their notebook: [Dan](notebooks/nassirharand
 | 11        | Nov 9                      | A11 ethics statement, specification v1.6 and v1.7, task owner notes (PR #10) | 1            | 1               | 7                | 6             |
 | 12        | Nov 16                     | A12 and A13 deck, run sheet, rehearsal (PR #11)                              | 0            | 2               | 6                | 7             |
 | 13        | Nov 23                     | T3 and T4 early components (Thanksgiving Nov 26 to 29)                       | 0            | 0               | 3                | 4             |
-| 14        | Nov 30                     | A14 design report, reconciliation of D0 to D2, notebooks                     | final commit | final commit    | 6                | 6             |
-| **Total** |                            |                                                                              |              |                 | **77**           | **75**        |
+| 14        | Nov 30                     | A14 design report, reconciliation of D0 to D2, notebooks                     | final commit | final commit    | 6                | 8             |
+| **Total** |                            |                                                                              |              |                 | **77**           | **77**        |
 
-Dan's estimated total is 77 hours and Maxwell's is 75, both above the 45-hour requirement. All hours are reconstructed estimates; Maxwell's were prepared by Dan from the repository and are his to confirm in his notebook. Cross-checks: the dates in the table match the commit dates (`git log`), the pull request merge dates (#1 to #11), the Plan milestone dates, and the version logs in the specification and test plan.
+Dan's estimated total is 77 hours and Maxwell's is 77, both above the 45-hour requirement. All hours are reconstructed estimates, and each member has reviewed and confirmed their own hours in their notebook. Cross-checks: the dates in the table match the commit dates (`git log`), the pull request merge dates (#1 to #11), the Plan milestone dates, and the version logs in the specification and test plan.
 
 ### E. Document versions at the `cs5001-final` tag
 
 | Document                   | Version                                      |
 | -------------------------- | -------------------------------------------- |
-| README (this report)       | 2026-12-02                                   |
+| README (this report)       | 2026-12-03                                   |
 | Requirements_Document.md   | 1.4 (2026-10-29)                             |
 | Technical_Specification.md | 1.8 (2026-12-02)                             |
 | Test_Plan.md               | 1.1 (2026-11-11)                             |
-| D0, D1, D2                 | reconciled 2026-12-02                        |
+| D0, D1, D2                 | reconciled 2026-12-02; D2 review fixes 2026-12-03 |
 | Plan.md, Tasklist.md       | 2026-10-28 plan, statuses updated 2026-12-02 |
 
 ### F. Winter-break setup and handoff notes
